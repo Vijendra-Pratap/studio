@@ -26,40 +26,6 @@ export async function attendanceBelow80Notification(input: AttendanceBelow80Noti
   return attendanceBelow80NotificationFlow(input);
 }
 
-const attendanceBelow80NotificationPrompt = ai.definePrompt({
-  name: 'attendanceBelow80NotificationPrompt',
-  input: {schema: AttendanceBelow80NotificationInputSchema},
-  output: {schema: AttendanceBelow80NotificationOutputSchema},
-  prompt: `You are an AI assistant that determines whether a student's attendance for a subject is below 80%.
-
-  Input:
-  - Classes Attended: {{{classesAttended}}}
-  - Total Classes: {{{totalClasses}}}
-  - Subject Name: {{{subjectName}}}
-
-  Calculate the attendance percentage using the formula: (Classes Attended ÷ Total Classes) × 100.
-  If the attendance percentage is less than 80%, return true.
-  Otherwise, return false.
-
-  Return ONLY true or false, nothing else.
-  Output ONLY a boolean value, nothing else.
-
-  The subject is '{{{subjectName}}}'.
-  Percentage: {{calculatePercentage classesAttended totalClasses}}
-  Below 80%: {{determineBelow80 classesAttended totalClasses}}
-`,
-  config: {
-    helpers: {
-      calculatePercentage: (classesAttended: number, totalClasses: number) => {
-        return (classesAttended / totalClasses) * 100;
-      },
-      determineBelow80: (classesAttended: number, totalClasses: number) => {
-        return (classesAttended / totalClasses) * 100 < 80;
-      },
-    },
-  },
-});
-
 const attendanceBelow80NotificationFlow = ai.defineFlow(
   {
     name: 'attendanceBelow80NotificationFlow',
@@ -67,9 +33,11 @@ const attendanceBelow80NotificationFlow = ai.defineFlow(
     outputSchema: AttendanceBelow80NotificationOutputSchema,
   },
   async input => {
-    const {output} = await attendanceBelow80NotificationPrompt(input);
-    return output!;
+    const { classesAttended, totalClasses } = input;
+    if (totalClasses === 0) {
+      return { shouldNotify: false };
+    }
+    const percentage = (classesAttended / totalClasses) * 100;
+    return { shouldNotify: percentage < 80 };
   }
 );
-
-
