@@ -50,6 +50,19 @@ export function SubjectCard({ subject, onUpdate, onDelete }: SubjectCardProps) {
 
   const handleAttendanceUpdate = async (status: AttendanceStatus) => {
     setIsProcessing(true);
+    const today = new Date().toLocaleDateString();
+
+    if (subject.history.length > 0 && subject.history[0].date === today) {
+      toast({
+        variant: "destructive",
+        title: "Already Marked",
+        description: `Attendance for ${subject.name} has already been marked today.`,
+      });
+      setIsProcessing(false);
+      return;
+    }
+
+
     let newAttended = subject.attended;
     let newTotal = subject.total;
 
@@ -61,7 +74,7 @@ export function SubjectCard({ subject, onUpdate, onDelete }: SubjectCardProps) {
     }
 
     const newHistoryEntry: AttendanceRecord = {
-      date: new Date().toLocaleDateString(),
+      date: today,
       status,
     };
 
