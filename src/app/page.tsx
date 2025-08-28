@@ -6,7 +6,10 @@ import { AddSubjectDialog } from "@/components/add-subject-dialog";
 import { SubjectCard } from "@/components/subject-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { BookOpen, Frown, Smile } from "lucide-react";
+import { BookOpen, Frown, Smile, LogOut } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 const initialSubjects: Subject[] = [
   {
@@ -35,27 +38,38 @@ const initialSubjects: Subject[] = [
 export default function Home() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/login");
+    }
+  }, [user, loading, router]);
+
 
   useEffect(() => {
     setIsClient(true);
-    try {
-      const storedSubjects = localStorage.getItem("subjects");
-      if (storedSubjects) {
-        setSubjects(JSON.parse(storedSubjects));
-      } else {
+    if (user) {
+      try {
+        const storedSubjects = localStorage.getItem(`subjects_${user.uid}`);
+        if (storedSubjects) {
+          setSubjects(JSON.parse(storedSubjects));
+        } else {
+          setSubjects(initialSubjects);
+        }
+      } catch (error) {
+        console.error("Failed to parse subjects from localStorage", error);
         setSubjects(initialSubjects);
       }
-    } catch (error) {
-      console.error("Failed to parse subjects from localStorage", error);
-      setSubjects(initialSubjects);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    if (isClient) {
-      localStorage.setItem("subjects", JSON.stringify(subjects));
+    if (isClient && user) {
+      localStorage.setItem(`subjects_${user.uid}`, JSON.stringify(subjects));
     }
-  }, [subjects, isClient]);
+  }, [subjects, isClient, user]);
 
   const addSubject = (subject: Omit<Subject, "id" | "history">) => {
     setSubjects([
@@ -82,8 +96,12 @@ export default function Home() {
     return (totalAttended / totalHeld) * 100;
   }, [subjects]);
 
-  if (!isClient) {
-    return null; // Or a loading skeleton
+  if (loading || !user) {
+    return (
+        <div className="flex h-screen items-center justify-center">
+            <p>Loading...</p>
+        </div>
+    );
   }
 
   return (
@@ -96,7 +114,12 @@ export default function Home() {
               Attendance Guardian
             </h1>
           </div>
-          <AddSubjectDialog onAddSubject={addSubject} />
+          <div className="flex items-center gap-4">
+            <AddSubjectDialog onAddSubject={addSubject} />
+            <Button variant="ghost" onClick={logout}>
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+            </Button>
+          </div>
         </header>
 
         <section className="mb-8">
