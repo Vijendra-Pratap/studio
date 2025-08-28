@@ -6,10 +6,11 @@ import { AddSubjectDialog } from "@/components/add-subject-dialog";
 import { SubjectCard } from "@/components/subject-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { BookOpen, Frown, Smile, LogOut } from "lucide-react";
+import { BookOpen, Frown, Smile, LogOut, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 const initialSubjects: Subject[] = [
   {
@@ -116,6 +117,11 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-4">
             <AddSubjectDialog onAddSubject={addSubject} />
+            <Button variant="ghost" asChild>
+                <Link href="/profile">
+                    <UserIcon className="mr-2 h-4 w-4" /> Profile
+                </Link>
+            </Button>
             <Button variant="ghost" onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" /> Logout
             </Button>
